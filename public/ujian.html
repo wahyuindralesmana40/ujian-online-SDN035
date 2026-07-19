@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ujian Online</title>
+<style>
+  :root{
+    --navy:#0f2d4a; --navy-light:#173f65; --paper:#f6f4ee; --line:#d8d3c4;
+    --accent:#c8853a; --danger:#b3402f; --ok:#2f7a4f;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:#1a1a1a;min-height:100vh;}
+  .center-wrap{max-width:420px;margin:60px auto;padding:0 16px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px;box-shadow:0 4px 20px rgba(0,0,0,.06);}
+  h1{font-size:20px;margin:0 0 6px;color:var(--navy);text-align:center;}
+  p.sub{color:#666;text-align:center;font-size:14px;margin:0 0 20px;}
+  label{display:block;font-size:13px;font-weight:600;margin:12px 0 5px;color:var(--navy);}
+  input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:6px;font-size:15px;font-family:inherit;}
+  input[type=text]{text-transform:none;}
+  #tokenInput{text-transform:uppercase;letter-spacing:1px;}
+  .btn{display:block;width:100%;background:var(--navy);color:#fff;border:none;padding:13px;border-radius:6px;font-size:15px;font-weight:600;cursor:pointer;margin-top:16px;}
+  .btn:hover{background:var(--navy-light);}
+  .btn.secondary{background:#fff;color:var(--navy);border:1px solid var(--navy);}
+  .btn:disabled{opacity:.5;cursor:not-allowed;}
+  .msg{font-size:13px;margin-top:10px;text-align:center;}
+  .msg.err{color:var(--danger);}
+  .hidden{display:none !important;}
+
+  /* Exam layout */
+  #examHeader{background:var(--navy);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:8px;}
+  #examHeader .info{font-size:13px;opacity:.85;}
+  #timer{font-size:20px;font-weight:700;background:rgba(255,255,255,.15);padding:6px 16px;border-radius:6px;}
+  #timer.low{background:var(--danger);}
+  #examBody{max-width:760px;margin:0 auto;padding:20px 16px 100px;}
+  .nav-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(38px,1fr));gap:6px;margin-bottom:20px;}
+  .nav-grid button{aspect-ratio:1;border:1px solid var(--line);background:#fff;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;}
+  .nav-grid button.answered{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .nav-grid button.current{outline:3px solid var(--accent);}
+  .question-card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:24px;}
+  .q-number{font-size:12px;color:var(--accent);font-weight:700;text-transform:uppercase;letter-spacing:.5px;}
+  .q-text{font-size:17px;margin:8px 0 20px;line-height:1.5;}
+  .opt{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-radius:8px;margin-bottom:8px;cursor:pointer;}
+  .opt:hover{border-color:var(--navy);}
+  .opt.selected{border-color:var(--navy);background:#eef2f6;}
+  .opt input{width:auto;}
+  .nav-buttons{display:flex;justify-content:space-between;margin-top:20px;gap:10px;}
+  .nav-buttons button{flex:1;}
+  #submitBar{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);padding:12px 16px;text-align:center;}
+  #submitBar button{max-width:300px;margin:0 auto;}
+  .match-row{display:flex;align-items:center;gap:10px;margin-bottom:8px;}
+  .match-row .kiri{flex:1;}
+  .match-row select{flex:1;}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="view-login" class="center-wrap">
+  <div class="card">
+    <h1>📝 Ujian Online</h1>
+    <p class="sub">Masukkan NISN dan token ujian dari guru.</p>
+    <label>NISN</label>
+    <input id="nisnInput" type="text" inputmode="numeric" placeholder="Nomor Induk Siswa Nasional">
+    <label>Token Ujian</label>
+    <input id="tokenInput" type="text" placeholder="mis. A7K2QX" maxlength="6">
+    <button class="btn" onclick="doLoginSiswa()">Masuk</button>
+    <div id="loginMsg" class="msg"></div>
+  </div>
+  <div style="text-align:center;color:#999;font-size:12px;margin-top:16px;">Dibuat oleh <strong>Wahyu Indra Lesmana</strong></div>
+</div>
+
+<!-- KONFIRMASI MULAI -->
+<div id="view-mulai" class="center-wrap hidden">
+  <div class="card">
+    <h1 id="mulaiNamaSesi">Ujian</h1>
+    <p class="sub" id="mulaiInfo"></p>
+    <button class="btn" id="btnMulaiUjian" onclick="mulaiMengerjakan()">Mulai Mengerjakan</button>
+    <div id="mulaiMsg" class="msg"></div>
+  </div>
+</div>
+
+<!-- UJIAN -->
+<div id="view-ujian" class="hidden">
+  <div id="examHeader">
+    <div class="info" id="examInfo"></div>
+    <div class="info" id="saveStatus"></div>
+    <div class="info" id="pelanggaranInfo"></div>
+    <div id="timer">--:--</div>
+  </div>
+  <div id="examBody">
+    <div class="nav-grid" id="navGrid"></div>
+    <div class="question-card">
+      <div class="q-number" id="qNumber"></div>
+      <div class="q-text" id="qText"></div>
+      <div id="qAnswerArea"></div>
+      <div class="nav-buttons">
+        <button class="btn secondary" onclick="prevSoal()" id="btnPrev">← Sebelumnya</button>
+        <button class="btn secondary" onclick="nextSoal()" id="btnNext">Selanjutnya →</button>
+      </div>
+    </div>
+  </div>
+  <div id="submitBar">
+    <button class="btn" style="background:var(--accent);" onclick="konfirmasiSubmit()">Selesai & Kumpulkan Ujian</button>
+  </div>
+</div>
+
+<!-- SELESAI -->
+<div id="view-selesai" class="center-wrap hidden">
+  <div class="card">
+    <h1>✅ Ujian Selesai</h1>
+    <p class="sub">Jawaban Anda sudah tersimpan. Terima kasih.</p>
+  </div>
+  <div style="text-align:center;color:#999;font-size:12px;margin-top:16px;">Dibuat oleh <strong>Wahyu Indra Lesmana</strong></div>
+</div>
+
+<script>
+const API_URL = "/api";
+let session = JSON.parse(sessionStorage.getItem("ujian_siswa_session") || "null");
+let soalList = [];
+let currentIndex = 0;
+let timerInterval = null;
+let batasWaktu = null;
+
+async function api(action, payload) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(Object.assign({ action }, payload || {})),
+  });
+  return res.json();
+}
+
+function showView(id) {
+  ["view-login", "view-mulai", "view-ujian", "view-selesai"].forEach((v) => document.getElementById(v).classList.toggle("hidden", v !== id));
+}
+
+async function doLoginSiswa() {
+  const nisn = document.getElementById("nisnInput").value.trim();
+  const token = document.getElementById("tokenInput").value.trim();
+  const msg = document.getElementById("loginMsg");
+  if (!nisn || !token) { msg.textContent = "Isi NISN dan token."; msg.className = "msg err"; return; }
+  const r = await api("loginSiswa", { nisn, token });
+  if (!r.ok) { msg.textContent = r.error; msg.className = "msg err"; return; }
+  session = r;
+  sessionStorage.setItem("ujian_siswa_session", JSON.stringify(session));
+  afterLogin();
+}
+
+function afterLogin() {
+  if (session.status === "selesai") { showView("view-selesai"); return; }
+  document.getElementById("mulaiNamaSesi").textContent = session.nama_sesi;
+  document.getElementById("mulaiInfo").textContent = `${session.nama} — Kelas ${session.kelas} · Durasi ${session.durasi_menit} menit`;
+  document.getElementById("btnMulaiUjian").textContent = session.status === "sedang_mengerjakan" ? "Lanjutkan Ujian" : "Mulai Mengerjakan";
+  showView("view-mulai");
+}
+
+async function mulaiMengerjakan() {
+  if (session.status !== "sedang_mengerjakan") {
+    const r = await api("mulaiUjian", { peserta_id: session.peserta_id, kode_akses: session.kode_akses });
+    if (!r.ok) { document.getElementById("mulaiMsg").textContent = r.error; document.getElementById("mulaiMsg").className = "msg err"; return; }
+    session.status = r.status;
+    session.waktu_mulai = r.waktu_mulai;
+    session.durasi_menit = r.durasi_menit;
+    sessionStorage.setItem("ujian_siswa_session", JSON.stringify(session));
+  }
+  masukModeUjian();
+}
+
+function masukModeUjian() {
+  const el = document.documentElement;
+  const reqFS = el.requestFullscreen || el.webkitRequestFullscreen || el.msRequestFullscreen;
+  if (reqFS) {
+    reqFS.call(el).catch(() => {}).then(masukKeUjian, masukKeUjian);
+  } else {
+    masukKeUjian();
+  }
+}
+
+async function masukKeUjian() {
+  const r = await api("getSoalUjian", { peserta_id: session.peserta_id, kode_akses: session.kode_akses });
+  if (!r.ok) { alert(r.error); return; }
+  soalList = r.soal;
+  showView("view-ujian");
+  document.getElementById("examInfo").textContent = `${session.nama} — ${session.nama_sesi}`;
+  buildNavGrid();
+  currentIndex = soalList.findIndex((s) => !s.jawaban_tersimpan);
+  if (currentIndex === -1) currentIndex = 0;
+  renderSoal();
+  mulaiTimer();
+}
+
+function buildNavGrid() {
+  const grid = document.getElementById("navGrid");
+  grid.innerHTML = "";
+  soalList.forEach((s, i) => {
+    const btn = document.createElement("button");
+    btn.textContent = i + 1;
+    btn.className = s.jawaban_tersimpan ? "answered" : "";
+    btn.onclick = () => { currentIndex = i; renderSoal(); };
+    btn.id = "navbtn_" + i;
+    grid.appendChild(btn);
+  });
+}
+
+function updateNavGrid() {
+  soalList.forEach((s, i) => {
+    const btn = document.getElementById("navbtn_" + i);
+    btn.classList.toggle("answered", !!s.jawaban_tersimpan);
+    btn.classList.toggle("current", i === currentIndex);
+  });
+}
+
+function renderSoal() {
+  const s = soalList[currentIndex];
+  document.getElementById("qNumber").textContent = `Soal ${currentIndex + 1} dari ${soalList.length}`;
+  document.getElementById("qText").textContent = s.teks_soal;
+  const area = document.getElementById("qAnswerArea");
+  area.innerHTML = "";
+
+  if (s.tipe === "pg_tunggal") {
+    s.pilihan.forEach((p) => {
+      const selected = s.jawaban_tersimpan === p.key;
+      area.insertAdjacentHTML("beforeend", `
+        <label class="opt ${selected ? "selected" : ""}">
+          <input type="radio" name="jawab" value="${p.key}" ${selected ? "checked" : ""} onchange="pilihJawabanTunggal('${p.key}')">
+          <strong>${p.key}.</strong> ${p.teks}
+        </label>`);
+    });
+  } else if (s.tipe === "pg_kompleks") {
+    const terpilih = s.jawaban_tersimpan || [];
+    s.pilihan.forEach((p) => {
+      const selected = terpilih.includes(p.key);
+      area.insertAdjacentHTML("beforeend", `
+        <label class="opt ${selected ? "selected" : ""}">
+          <input type="checkbox" value="${p.key}" ${selected ? "checked" : ""} onchange="pilihJawabanKompleks('${p.key}', this.checked)">
+          <strong>${p.key}.</strong> ${p.teks}
+        </label>`);
+    });
+  } else if (s.tipe === "isian_singkat") {
+    area.insertAdjacentHTML("beforeend", `<input type="text" id="isianInput" value="${s.jawaban_tersimpan || ""}" placeholder="Ketik jawaban Anda" oninput="pilihJawabanIsian(this.value)">`);
+  } else if (s.tipe === "esai") {
+    area.insertAdjacentHTML("beforeend", `<textarea id="esaiInput" rows="8" placeholder="Tulis jawaban Anda di sini">${s.jawaban_tersimpan || ""}</textarea>`);
+    document.getElementById("esaiInput").addEventListener("blur", (e) => pilihJawabanIsian(e.target.value));
+  } else if (s.tipe === "menjodohkan") {
+    const jawaban = s.jawaban_tersimpan || {};
+    s.pilihan.kiri.forEach((k) => {
+      const kananOpts = s.pilihan.kanan.map((kn) => `<option value="${kn.key}" ${jawaban[k.key] === kn.key ? "selected" : ""}>${kn.key} - ${kn.teks}</option>`).join("");
+      area.insertAdjacentHTML("beforeend", `
+        <div class="match-row">
+          <div class="kiri">${k.key}. ${k.teks}</div>
+          <select onchange="pilihJawabanMenjodohkan('${k.key}', this.value)">
+            <option value="">-- pilih pasangan --</option>
+            ${kananOpts}
+          </select>
+        </div>`);
+    });
+  }
+
+  document.getElementById("btnPrev").disabled = currentIndex === 0;
+  document.getElementById("btnNext").disabled = currentIndex === soalList.length - 1;
+  updateNavGrid();
+}
+
+let saveTimeout = null;
+function debounceSave(soal_id, jawaban) {
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(() => simpanJawabanKeServer(soal_id, jawaban), 500);
+}
+
+async function simpanJawabanRaw(soal_id, jawaban_dipilih) {
+  const res = await fetch(API_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "simpanJawaban", peserta_id: session.peserta_id, kode_akses: session.kode_akses, soal_id, jawaban_dipilih }),
+  });
+  return res.json();
+}
+
+async function simpanJawabanKeServer(soal_id, jawaban_dipilih, percobaan) {
+  percobaan = percobaan || 1;
+  const statusEl = document.getElementById("saveStatus");
+  statusEl.style.color = "";
+  statusEl.textContent = "Menyimpan...";
+  try {
+    const r = await simpanJawabanRaw(soal_id, jawaban_dipilih);
+    if (!r.ok) throw new Error(r.error || "Gagal menyimpan");
+    statusEl.textContent = "✓ Tersimpan";
+  } catch (e) {
+    if (percobaan < 4) {
+      statusEl.textContent = `⏳ Gagal tersimpan, mencoba lagi... (${percobaan}/3)`;
+      statusEl.style.color = "#ffd479";
+      setTimeout(() => simpanJawabanKeServer(soal_id, jawaban_dipilih, percobaan + 1), 2500);
+    } else {
+      statusEl.textContent = "⚠️ Jawaban belum tersimpan — periksa koneksi internet!";
+      statusEl.style.color = "#ffb3a7";
+    }
+  }
+}
+
+function pilihJawabanTunggal(key) {
+  soalList[currentIndex].jawaban_tersimpan = key;
+  document.querySelectorAll("#qAnswerArea .opt").forEach((el) => el.classList.remove("selected"));
+  event.target.closest(".opt").classList.add("selected");
+  updateNavGrid();
+  simpanJawabanKeServer(soalList[currentIndex].id, key);
+}
+function pilihJawabanKompleks(key, checked) {
+  const s = soalList[currentIndex];
+  let terpilih = s.jawaban_tersimpan || [];
+  if (checked) terpilih.push(key); else terpilih = terpilih.filter((k) => k !== key);
+  s.jawaban_tersimpan = terpilih;
+  event.target.closest(".opt").classList.toggle("selected", checked);
+  updateNavGrid();
+  simpanJawabanKeServer(s.id, terpilih);
+}
+function pilihJawabanIsian(value) {
+  soalList[currentIndex].jawaban_tersimpan = value;
+  updateNavGrid();
+  debounceSave(soalList[currentIndex].id, value);
+}
+function pilihJawabanMenjodohkan(kiriKey, kananKey) {
+  const s = soalList[currentIndex];
+  const jawaban = s.jawaban_tersimpan && typeof s.jawaban_tersimpan === "object" ? s.jawaban_tersimpan : {};
+  jawaban[kiriKey] = kananKey;
+  s.jawaban_tersimpan = jawaban;
+  updateNavGrid();
+  simpanJawabanKeServer(s.id, jawaban);
+}
+
+function prevSoal() { if (currentIndex > 0) { currentIndex--; renderSoal(); } }
+function nextSoal() { if (currentIndex < soalList.length - 1) { currentIndex++; renderSoal(); } }
+
+function mulaiTimer() {
+  const mulai = new Date(session.waktu_mulai + "Z").getTime();
+  batasWaktu = mulai + session.durasi_menit * 60000;
+  updateTimerDisplay();
+  timerInterval = setInterval(updateTimerDisplay, 1000);
+}
+
+function updateTimerDisplay() {
+  const sisaMs = batasWaktu - Date.now();
+  const timerEl = document.getElementById("timer");
+  if (sisaMs <= 0) {
+    clearInterval(timerInterval);
+    timerEl.textContent = "00:00";
+    submitUjianFinal(true);
+    return;
+  }
+  const menit = Math.floor(sisaMs / 60000);
+  const detik = Math.floor((sisaMs % 60000) / 1000);
+  timerEl.textContent = String(menit).padStart(2, "0") + ":" + String(detik).padStart(2, "0");
+  timerEl.classList.toggle("low", sisaMs < 5 * 60000);
+}
+
+function konfirmasiSubmit() {
+  const belumDijawab = soalList.filter((s) => !s.jawaban_tersimpan && s.jawaban_tersimpan !== 0).length;
+  const pesan = belumDijawab > 0
+    ? `Masih ada ${belumDijawab} soal belum dijawab. Yakin ingin mengumpulkan ujian sekarang?`
+    : "Yakin ingin mengumpulkan ujian sekarang? Jawaban tidak bisa diubah lagi setelah ini.";
+  if (confirm(pesan)) submitUjianFinal(false);
+}
+
+async function submitUjianFinal(otomatis) {
+  clearInterval(timerInterval);
+  await api("submitUjian", { peserta_id: session.peserta_id, kode_akses: session.kode_akses });
+  sessionStorage.removeItem("ujian_siswa_session");
+  showView("view-selesai");
+  if (document.fullscreenElement) { document.exitFullscreen().catch(() => {}); }
+  if (otomatis) document.querySelector("#view-selesai .sub").textContent = "Waktu habis — jawaban Anda otomatis dikumpulkan.";
+}
+
+/* ===================== ANTI-KECURANGAN ===================== */
+let lastPelanggaranTime = 0;
+
+function sedangUjian() {
+  return !document.getElementById("view-ujian").classList.contains("hidden");
+}
+
+async function catatPelanggaranJikaSedangUjian(jenis) {
+  if (!sedangUjian()) return;
+  const now = Date.now();
+  if (now - lastPelanggaranTime < 2000) return; // hindari dobel-hitung kejadian yang beruntun
+  lastPelanggaranTime = now;
+
+  const r = await api("catatPelanggaran", { peserta_id: session.peserta_id, kode_akses: session.kode_akses, jenis });
+  if (!r.ok) return;
+
+  document.getElementById("pelanggaranInfo").textContent = `⚠️ Pelanggaran: ${r.jumlah}/${r.batas}`;
+
+  if (r.otomatisSelesai) {
+    clearInterval(timerInterval);
+    sessionStorage.removeItem("ujian_siswa_session");
+    showView("view-selesai");
+    document.querySelector("#view-selesai .sub").textContent = "Ujian dihentikan otomatis karena terlalu sering keluar dari halaman ujian.";
+  } else {
+    alert(`⚠️ Anda terdeteksi keluar dari halaman ujian.\nPelanggaran ke-${r.jumlah} dari maksimal ${r.batas}.\nSetelah ${r.batas}x, ujian akan otomatis dikumpulkan.`);
+  }
+}
+
+document.addEventListener("visibilitychange", () => { if (document.hidden) catatPelanggaranJikaSedangUjian("keluar_tab"); });
+document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement) catatPelanggaranJikaSedangUjian("keluar_fullscreen"); });
+document.addEventListener("webkitfullscreenchange", () => { if (!document.webkitFullscreenElement) catatPelanggaranJikaSedangUjian("keluar_fullscreen"); });
+document.addEventListener("contextmenu", (e) => { if (sedangUjian()) e.preventDefault(); });
+document.addEventListener("copy", (e) => { if (sedangUjian()) e.preventDefault(); });
+document.addEventListener("cut", (e) => { if (sedangUjian()) e.preventDefault(); });
+window.addEventListener("beforeunload", (e) => {
+  if (sedangUjian()) { e.preventDefault(); e.returnValue = ""; }
+});
+
+/* init */
+if (session) afterLogin(); else showView("view-login");
+</script>
+</body>
+</html>

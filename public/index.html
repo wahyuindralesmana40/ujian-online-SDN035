@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bank Soal Ujian</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+  :root{
+    --navy:#0f2d4a; --navy-light:#173f65; --paper:#f6f4ee; --line:#d8d3c4;
+    --accent:#c8853a; --danger:#b3402f; --ok:#2f7a4f;
+    font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--paper);color:#1a1a1a;min-height:100vh;}
+  header{background:var(--navy);color:#fff;padding:16px 24px;font-weight:600;font-size:18px;}
+  nav.tabs{display:flex;gap:6px;background:var(--navy-light);padding:8px 20px;flex-wrap:wrap;}
+  nav.tabs button{background:transparent;border:none;color:#dbe4ee;padding:8px 14px;border-radius:6px;cursor:pointer;font-size:13px;font-weight:600;}
+  nav.tabs button.active{background:#fff;color:var(--navy);}
+  main{max-width:900px;margin:0 auto;padding:24px 16px 60px;}
+  .card{background:#fff;border:1px solid var(--line);border-radius:10px;padding:22px;margin-bottom:20px;}
+  h2{font-size:16px;margin:0 0 16px;color:var(--navy);border-bottom:2px solid var(--line);padding-bottom:8px;}
+  h3{font-size:14px;margin:16px 0 8px;color:var(--navy);}
+  label{display:block;font-size:13px;font-weight:600;margin:10px 0 5px;color:var(--navy);}
+  input,select,textarea{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:6px;font-size:14px;font-family:inherit;}
+  textarea{min-height:70px;resize:vertical;}
+  .btn{background:var(--navy);color:#fff;border:none;padding:9px 16px;border-radius:6px;font-size:13px;font-weight:600;cursor:pointer;margin-top:10px;}
+  .btn:hover{background:var(--navy-light);}
+  .btn.secondary{background:#fff;color:var(--navy);border:1px solid var(--navy);}
+  .btn.danger{background:#fff;color:var(--danger);border:1px solid var(--danger);}
+  .btn.small{padding:4px 10px;font-size:12px;margin-top:0;}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end;}
+  .row > div{flex:1;min-width:150px;}
+  table{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px;}
+  th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top;}
+  th{background:var(--navy);color:#fff;}
+  tr:nth-child(even){background:#faf9f5;}
+  .opt-row{display:flex;gap:8px;align-items:center;margin-bottom:6px;}
+  .opt-row input[type=text]{flex:1;}
+  .opt-key{width:28px;height:28px;border-radius:6px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:12px;flex-shrink:0;}
+  .msg{font-size:13px;margin-top:8px;}
+  .msg.ok{color:var(--ok);} .msg.err{color:var(--danger);}
+  .hidden{display:none !important;}
+  .badge{display:inline-block;background:var(--navy);color:#fff;font-size:11px;padding:2px 8px;border-radius:10px;}
+  .helptext{font-size:12px;color:#777;margin-top:4px;}
+  .pill-btn{background:#eef2f6;border:1px solid var(--line);border-radius:6px;padding:3px 8px;font-size:12px;cursor:pointer;margin-right:4px;}
+</style>
+</head>
+<body>
+
+<div id="view-login-gate" class="card" style="max-width:380px;margin:80px auto;">
+  <h2 style="text-align:center;">🔒 Login Guru</h2>
+  <label>Username</label>
+  <input id="loginUsername" type="text">
+  <label>Password</label>
+  <input id="loginPassword" type="password">
+  <button class="btn" style="width:100%;" onclick="doLoginAdmin()">Masuk</button>
+  <div id="loginAdminMsg" class="msg"></div>
+</div>
+
+<div id="app-wrap" class="hidden">
+<header>📚 Bank Soal & Ujian <button class="btn secondary small" style="float:right;background:transparent;color:#fff;border-color:#fff;" onclick="logoutAdmin()">Keluar</button></header>
+<nav class="tabs">
+  <button id="tab-mapel" class="active" onclick="goTab('mapel')">Mata Pelajaran</button>
+  <button id="tab-soal" onclick="goTab('soal')">Bank Soal</button>
+  <button id="tab-paket" onclick="goTab('paket')">Paket Ujian</button>
+  <button id="tab-sesi" onclick="goTab('sesi')">Sesi Ujian</button>
+  <button id="tab-siswa" onclick="goTab('siswa')">Sinkron Siswa</button>
+  <button id="tab-hasil" onclick="goTab('hasil')">Hasil & Koreksi</button>
+  <button id="tab-akun" onclick="goTab('akun')">Akun</button>
+</nav>
+
+<main>
+
+  <!-- TAB MAPEL -->
+  <div id="view-mapel">
+    <div class="card">
+      <h2>Tambah Mata Pelajaran</h2>
+      <div class="row">
+        <div><label>Nama Mapel</label><input id="mapelNama" type="text" placeholder="mis. Matematika"></div>
+      </div>
+      <button class="btn" onclick="tambahMapel()">+ Tambah Mapel</button>
+      <div id="mapelMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Daftar Mata Pelajaran</h2>
+      <table><thead><tr><th>Nama Mapel</th><th></th></tr></thead><tbody id="tblMapel"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB SOAL -->
+  <div id="view-soal" class="hidden">
+    <div class="card">
+      <h2>Tambah Soal</h2>
+      <div class="row">
+        <div>
+          <label>Mata Pelajaran</label>
+          <select id="soalMapel" onchange="loadSoalList()"></select>
+        </div>
+        <div>
+          <label>Jenis Soal</label>
+          <select id="soalTipe" onchange="renderJawabanForm()">
+            <option value="pg_tunggal">Pilihan Ganda (1 jawaban)</option>
+            <option value="pg_kompleks">Pilihan Ganda Kompleks (bisa &gt;1 jawaban)</option>
+            <option value="menjodohkan">Menjodohkan</option>
+            <option value="isian_singkat">Isian Singkat</option>
+            <option value="esai">Esai</option>
+          </select>
+        </div>
+      </div>
+      <label>Teks Soal</label>
+      <textarea id="soalTeks" placeholder="Tulis pertanyaannya di sini..."></textarea>
+      <label>Bobot Nilai</label>
+      <input id="soalBobot" type="number" value="1" min="0" step="0.5" style="max-width:120px;">
+
+      <div id="jawabanFormArea"></div>
+
+      <button class="btn" onclick="simpanSoal()">+ Simpan Soal</button>
+      <button class="btn secondary" id="btnBatalEdit" onclick="resetFormSoal()" style="display:none;">Batal Edit</button>
+      <div id="soalMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Import / Export Excel</h2>
+      <p class="helptext" style="margin-bottom:12px;">Berlaku untuk soal Mata Pelajaran yang sedang dipilih di atas. Jenis soal <strong>Menjodohkan</strong> belum didukung import/export — input manual lewat form di atas.</p>
+      <div class="row">
+        <div><button class="btn secondary" onclick="downloadTemplateSoal()">📥 Download Template Kosong</button></div>
+        <div><button class="btn secondary" onclick="exportSoalExcel()">📤 Export Semua Soal Mapel Ini</button></div>
+      </div>
+      <label style="margin-top:16px;">Upload file Excel untuk diimport</label>
+      <input id="importSoalFile" type="file" accept=".xlsx,.xls" onchange="handleImportSoalFile(event)">
+      <div id="importPreviewWrap" class="hidden">
+        <h3 id="importPreviewTitle"></h3>
+        <div style="max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:8px;">
+          <table><thead><tr><th>Teks Soal</th><th>Jenis</th><th>Status</th></tr></thead><tbody id="tblImportPreview"></tbody></table>
+        </div>
+        <button class="btn accent" style="background:var(--accent);" onclick="confirmImportSoal()">Import Semua ke Bank Soal</button>
+      </div>
+      <div id="importSoalMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="align-items:center;">
+        <h2 style="flex:1;margin:0;border:none;padding:0;">Daftar Soal</h2>
+      </div>
+      <div class="row" style="margin-bottom:6px;">
+        <div><input id="cariSoal" type="text" placeholder="🔎 Cari kata kunci dalam soal..." oninput="loadSoalList()"></div>
+        <div style="flex:0;min-width:170px;">
+          <select id="filterTipeSoal" onchange="loadSoalList()">
+            <option value="">Semua Jenis</option>
+            <option value="pg_tunggal">PG Tunggal</option>
+            <option value="pg_kompleks">PG Kompleks</option>
+            <option value="menjodohkan">Menjodohkan</option>
+            <option value="isian_singkat">Isian Singkat</option>
+            <option value="esai">Esai</option>
+          </select>
+        </div>
+      </div>
+      <div id="jumlahSoalInfo" class="helptext" style="margin-bottom:6px;"></div>
+      <table><thead><tr><th>Soal</th><th>Jenis</th><th>Bobot</th><th></th></tr></thead><tbody id="tblSoal"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB PAKET -->
+  <div id="view-paket" class="hidden">
+    <div class="card">
+      <h2>Buat Paket Soal</h2>
+      <div class="row">
+        <div>
+          <label>Mata Pelajaran</label>
+          <select id="paketMapel" onchange="loadPaketList()"></select>
+        </div>
+        <div><label>Nama Paket</label><input id="paketNama" type="text" placeholder="mis. UTS Ganjil 7A"></div>
+      </div>
+      <button class="btn" onclick="tambahPaket()">+ Buat Paket</button>
+      <div id="paketMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daftar Paket</h2>
+      <table><thead><tr><th>Nama Paket</th><th>Mapel</th><th>Jumlah Soal</th><th></th></tr></thead><tbody id="tblPaket"></tbody></table>
+    </div>
+
+    <div class="card hidden" id="paketDetailCard">
+      <div class="row" style="align-items:center;">
+        <h2 id="paketDetailTitle" style="flex:1;margin:0;border:none;padding:0;">Detail Paket</h2>
+        <div style="flex:0;display:flex;gap:8px;">
+          <button class="btn secondary small" onclick="previewSoalPaket()">👁️ Preview Soal</button>
+          <button class="btn secondary small" onclick="cetakNaskahSoal()">🖨️ Cetak Naskah</button>
+          <button class="btn secondary small" onclick="cetakKunciJawaban()">🔑 Cetak Kunci</button>
+        </div>
+      </div>
+      <h3>Soal di dalam paket ini</h3>
+      <table><thead><tr><th>#</th><th>Soal</th><th>Jenis</th><th></th></tr></thead><tbody id="tblPaketItem"></tbody></table>
+      <h3>Tambahkan soal dari bank soal</h3>
+      <table><thead><tr><th>Soal</th><th>Jenis</th><th></th></tr></thead><tbody id="tblSoalTersedia"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB SESI UJIAN -->
+  <div id="view-sesi" class="hidden">
+    <div class="card">
+      <h2>Buat Sesi Ujian</h2>
+      <div class="row">
+        <div><label>Nama Sesi</label><input id="sesiNama" type="text" placeholder="mis. UTS Matematika 7A"></div>
+        <div>
+          <label>Mata Pelajaran</label>
+          <select id="sesiMapel" onchange="loadPaketDropdownSesi()"></select>
+        </div>
+        <div>
+          <label>Paket Soal</label>
+          <select id="sesiPaket"></select>
+        </div>
+      </div>
+      <div class="row">
+        <div><label>Kelas</label><input id="sesiKelas" type="text" placeholder="mis. 7A"></div>
+        <div><label>Tanggal</label><input id="sesiTanggal" type="date"></div>
+        <div><label>Jam Mulai</label><input id="sesiJam" type="time"></div>
+        <div><label>Durasi (menit)</label><input id="sesiDurasi" type="number" value="60"></div>
+      </div>
+      <button class="btn" onclick="tambahSesi()">+ Buat Sesi</button>
+      <div id="sesiMsg" class="msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>Daftar Sesi Ujian</h2>
+      <table><thead><tr><th>Nama Sesi</th><th>Kelas</th><th>Tanggal</th><th>Token</th><th>Status</th><th>Peserta</th><th></th></tr></thead><tbody id="tblSesi"></tbody></table>
+    </div>
+
+    <div class="card hidden" id="dupSesiCard">
+      <h2>Duplikat Sesi Ujian</h2>
+      <p class="helptext" style="margin-bottom:10px;">Paket soal sama, tinggal atur kelas & jadwalnya. Token baru akan dibuat otomatis.</p>
+      <div class="row">
+        <div><label>Kelas</label><input id="dupKelas" type="text"></div>
+        <div><label>Tanggal</label><input id="dupTanggal" type="date"></div>
+        <div><label>Jam Mulai</label><input id="dupJam" type="time"></div>
+      </div>
+      <button class="btn" onclick="konfirmasiDuplikatSesi()">Buat Duplikat</button>
+      <button class="btn secondary" onclick="document.getElementById('dupSesiCard').classList.add('hidden')">Batal</button>
+      <div id="dupSesiMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <!-- TAB SINKRON SISWA -->
+  <div id="view-siswa" class="hidden">
+    <div class="card">
+      <p class="helptext" style="margin-bottom:12px;">Data siswa di sini dipakai untuk login siswa saat ujian. Import dari file Excel (NISN, Nama, Kelas) — bisa memakai file yang sama dengan sistem absensi.</p>
+      <button class="btn secondary" onclick="downloadTemplateSiswaSync()">📥 Download Template Kosong</button>
+      <label style="margin-top:16px;">Upload file Excel (NISN, Nama, Kelas)</label>
+      <input id="importSiswaFile" type="file" accept=".xlsx,.xls,.csv" onchange="handleImportSiswaFile(event)">
+      <div id="importSiswaMsg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Data Siswa Tersinkron</h2>
+      <table><thead><tr><th>NISN</th><th>Nama</th><th>Kelas</th></tr></thead><tbody id="tblSiswaSync"></tbody></table>
+    </div>
+  </div>
+
+  <!-- TAB HASIL & KOREKSI -->
+  <div id="view-hasil" class="hidden">
+    <div class="card">
+      <h2>Pilih Sesi Ujian</h2>
+      <select id="hasilSesiSelect" onchange="loadHasilSesi()"></select>
+    </div>
+    <div class="card">
+      <div class="row" style="align-items:center;">
+        <h2 style="margin:0;border:none;padding:0;flex:1;">Daftar Peserta & Nilai</h2>
+        <div style="flex:0;"><button class="btn secondary small" onclick="exportHasilExcel()">📤 Export Nilai (Excel)</button></div>
+      </div>
+      <table><thead><tr><th>Nama</th><th>NISN</th><th>Status</th><th>Nilai</th><th></th></tr></thead><tbody id="tblHasil"></tbody></table>
+    </div>
+    <div class="card hidden" id="koreksiCard">
+      <h2 id="koreksiTitle">Koreksi Jawaban</h2>
+      <div id="koreksiWrap"></div>
+    </div>
+  </div>
+
+  <!-- TAB AKUN -->
+  <div id="view-akun" class="hidden">
+    <div class="card" style="max-width:420px;">
+      <h2>Ganti Password</h2>
+      <label>Password Lama</label>
+      <input id="pwLama" type="password">
+      <label>Password Baru (minimal 6 karakter)</label>
+      <input id="pwBaru" type="password">
+      <label>Ulangi Password Baru</label>
+      <input id="pwBaru2" type="password">
+      <button class="btn" onclick="gantiPassword()">Simpan Password Baru</button>
+      <div id="pwMsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div style="text-align:center;color:#999;font-size:12px;padding:20px 0;">Sistem Bank Soal & Ujian Online · Dibuat oleh <strong>Wahyu Indra Lesmana</strong></div>
+</main>
+</div>
+
+<script>
+const API_URL = "/api";
+let currentOptions = [];      // untuk pg_tunggal / pg_kompleks
+let currentKiri = [];         // untuk menjodohkan
+let currentKanan = [];
+let editingSoalId = null;
+let activePaketId = null;
+let adminToken = localStorage.getItem("ujian_admin_token") || null;
+
+async function api(action, payload) {
+  const headers = { "Content-Type": "application/json" };
+  if (adminToken) headers["Authorization"] = "Bearer " + adminToken;
+  const res = await fetch(API_URL, { method: "POST", headers, body: JSON.stringify(Object.assign({ action }, payload || {})) });
+  const data = await res.json();
+  if (!data.ok && String(data.error || "").toLowerCase().includes("login")) {
+    logoutAdmin();
+  }
+  return data;
+}
+
+async function doLoginAdmin() {
+  const username = document.getElementById("loginUsername").value.trim();
+  const password = document.getElementById("loginPassword").value;
+  const msg = document.getElementById("loginAdminMsg");
+  const r = await api("loginAdmin", { username, password });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  adminToken = r.token;
+  localStorage.setItem("ujian_admin_token", adminToken);
+  showApp();
+}
+
+function logoutAdmin() {
+  clearInterval(hasilPollInterval);
+  adminToken = null;
+  localStorage.removeItem("ujian_admin_token");
+  document.getElementById("app-wrap").classList.add("hidden");
+  document.getElementById("view-login-gate").classList.remove("hidden");
+}
+
+function showApp() {
+  document.getElementById("view-login-gate").classList.add("hidden");
+  document.getElementById("app-wrap").classList.remove("hidden");
+  loadMapelList();
+}
+
+if (adminToken) { showApp(); }
+
+let hasilPollInterval = null;
+
+function goTab(key) {
+  ["mapel", "soal", "paket", "sesi", "siswa", "hasil", "akun"].forEach((k) => {
+    document.getElementById("view-" + k).classList.toggle("hidden", k !== key);
+    document.getElementById("tab-" + k).classList.toggle("active", k === key);
+  });
+
+  clearInterval(hasilPollInterval);
+  if (key === "mapel") loadMapelList();
+  if (key === "soal") { loadMapelDropdown("soalMapel"); loadSoalList(); renderJawabanForm(); }
+  if (key === "paket") { loadMapelDropdown("paketMapel"); loadPaketList(); }
+  if (key === "sesi") { loadMapelDropdown("sesiMapel"); loadPaketDropdownSesi(); loadSesiList(); }
+  if (key === "siswa") loadSiswaSyncList();
+  if (key === "hasil") {
+    loadSesiDropdownHasil();
+    hasilPollInterval = setInterval(() => {
+      if (document.getElementById("hasilSesiSelect").value) loadHasilSesi();
+    }, 8000);
+  }
+}
+
+/* ===================== MAPEL ===================== */
+async function tambahMapel() {
+  const nama_mapel = document.getElementById("mapelNama").value.trim();
+  const msg = document.getElementById("mapelMsg");
+  const r = await api("addMapel", { nama_mapel });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = "Mapel ditambahkan.";
+  document.getElementById("mapelNama").value = "";
+  loadMapelList();
+}
+
+async function loadMapelList() {
+  const r = await api("getMapelList");
+  if (!r.ok) return;
+  const tbody = document.getElementById("tblMapel");
+  tbody.innerHTML = "";
+  r.mapel.forEach((m) => {
+    tbody.insertAdjacentHTML("beforeend",
+      `<tr><td>${m.nama_mapel}</td><td><button class="btn danger small" onclick="hapusMapel(${m.id})">Hapus</button></td></tr>`);
+  });
+}
+
+async function hapusMapel(id) {
+  if (!confirm("Hapus mapel ini?")) return;
+  const r = await api("deleteMapel", { id });
+  if (!r.ok) { alert(r.error); return; }
+  loadMapelList();
+}
+
+async function loadMapelDropdown(selectId) {
+  const r = await api("getMapelList");
+  if (!r.ok) return;
+  const sel = document.getElementById(selectId);
+  const prevVal = sel.value;
+  sel.innerHTML = "";
+  r.mapel.forEach((m) => sel.insertAdjacentHTML("beforeend", `<option value="${m.id}">${m.nama_mapel}</option>`));
+  if (prevVal) sel.value = prevVal;
+}
+
+/* ===================== FORM JAWABAN DINAMIS ===================== */
+function optKey(i) { return String.fromCharCode(65 + i); } // 0->A, 1->B, ...
+
+function renderJawabanForm() {
+  const tipe = document.getElementById("soalTipe").value;
+  const area = document.getElementById("jawabanFormArea");
+
+  if (tipe === "pg_tunggal" || tipe === "pg_kompleks") {
+    if (currentOptions.length === 0) currentOptions = [{ teks: "" }, { teks: "" }];
+    area.innerHTML = `
+      <h3>Pilihan Jawaban</h3>
+      <div id="optionsWrap"></div>
+      <button type="button" class="btn secondary small" onclick="tambahOpsi()">+ Tambah Pilihan</button>
+      ${tipe === "pg_kompleks" ? `
+        <label>Mode Penilaian (jika benar sebagian)</label>
+        <select id="modePgk">
+          <option value="proporsional">Nilai sebagian (proporsional)</option>
+          <option value="semua_benar">Harus 100% tepat baru dapat nilai</option>
+        </select>` : ""}
+    `;
+    renderOptionRows(tipe);
+  } else if (tipe === "menjodohkan") {
+    if (currentKiri.length === 0) currentKiri = [{ teks: "" }];
+    if (currentKanan.length === 0) currentKanan = [{ teks: "" }];
+    area.innerHTML = `
+      <h3>Item Kiri</h3>
+      <div id="kiriWrap"></div>
+      <button type="button" class="btn secondary small" onclick="tambahKiri()">+ Tambah Item Kiri</button>
+      <h3>Item Kanan (jawaban)</h3>
+      <div id="kananWrap"></div>
+      <button type="button" class="btn secondary small" onclick="tambahKanan()">+ Tambah Item Kanan</button>
+      <h3>Pasangan yang Benar</h3>
+      <div id="pasanganWrap"></div>
+    `;
+    renderMenjodohkan();
+  } else if (tipe === "isian_singkat") {
+    area.innerHTML = `
+      <h3>Jawaban yang Diterima</h3>
+      <input id="isianJawaban" type="text" placeholder="jawaban1 | jawaban alternatif | dst">
+      <div class="helptext">Pisahkan dengan tanda "|" kalau ada beberapa variasi jawaban yang dianggap benar.</div>
+    `;
+  } else if (tipe === "esai") {
+    area.innerHTML = `<div class="helptext" style="margin-top:14px;">Soal esai tidak punya kunci jawaban otomatis — nilai akan diisi manual oleh guru setelah siswa mengerjakan.</div>`;
+  }
+}
+
+function renderOptionRows(tipe) {
+  const wrap = document.getElementById("optionsWrap");
+  wrap.innerHTML = "";
+  currentOptions.forEach((opt, i) => {
+    const inputType = tipe === "pg_kompleks" ? "checkbox" : "radio";
+    wrap.insertAdjacentHTML("beforeend", `
+      <div class="opt-row">
+        <div class="opt-key">${optKey(i)}</div>
+        <input type="text" value="${opt.teks.replace(/"/g, '&quot;')}" placeholder="Teks pilihan ${optKey(i)}" oninput="currentOptions[${i}].teks=this.value">
+        <label style="margin:0;display:flex;align-items:center;gap:4px;font-weight:400;">
+          <input type="${inputType}" name="jawabanBenar" ${opt.benar ? "checked" : ""} onchange="setJawabanBenar(${i}, this.checked, '${tipe}')"> benar
+        </label>
+        <button type="button" class="pill-btn" onclick="hapusOpsi(${i})">✕</button>
+      </div>
+    `);
+  });
+}
+function tambahOpsi() { currentOptions.push({ teks: "" }); renderOptionRows(document.getElementById("soalTipe").value); }
+function hapusOpsi(i) { currentOptions.splice(i, 1); renderOptionRows(document.getElementById("soalTipe").value); }
+function setJawabanBenar(i, checked, tipe) {
+  if (tipe === "pg_tunggal") { currentOptions.forEach((o, idx) => (o.benar = idx === i)); }
+  else { currentOptions[i].benar = checked; }
+}
+
+function renderMenjodohkan() {
+  const kiriWrap = document.getElementById("kiriWrap");
+  kiriWrap.innerHTML = "";
+  currentKiri.forEach((item, i) => {
+    kiriWrap.insertAdjacentHTML("beforeend", `
+      <div class="opt-row">
+        <div class="opt-key">${i + 1}</div>
+        <input type="text" value="${item.teks.replace(/"/g, '&quot;')}" placeholder="Item kiri ${i + 1}" oninput="currentKiri[${i}].teks=this.value">
+        <button type="button" class="pill-btn" onclick="hapusKiri(${i})">✕</button>
+      </div>`);
+  });
+  const kananWrap = document.getElementById("kananWrap");
+  kananWrap.innerHTML = "";
+  currentKanan.forEach((item, i) => {
+    kananWrap.insertAdjacentHTML("beforeend", `
+      <div class="opt-row">
+        <div class="opt-key">${optKey(i)}</div>
+        <input type="text" value="${item.teks.replace(/"/g, '&quot;')}" placeholder="Item kanan ${optKey(i)}" oninput="currentKanan[${i}].teks=this.value">
+        <button type="button" class="pill-btn" onclick="hapusKanan(${i})">✕</button>
+      </div>`);
+  });
+  const pasanganWrap = document.getElementById("pasanganWrap");
+  pasanganWrap.innerHTML = "";
+  currentKiri.forEach((item, i) => {
+    const opsi = currentKanan.map((k, j) => `<option value="${j}" ${item.jawabanIdx === j ? "selected" : ""}>${optKey(j)} - ${k.teks || "(kosong)"}</option>`).join("");
+    pasanganWrap.insertAdjacentHTML("beforeend", `
+      <div class="opt-row">
+        <div style="min-width:140px;">Item kiri ${i + 1} ↔</div>
+        <select onchange="currentKiri[${i}].jawabanIdx=parseInt(this.value)">${opsi}</select>
+      </div>`);
+  });
+}
+function tambahKiri() { currentKiri.push({ teks: "" }); renderMenjodohkan(); }
+function hapusKiri(i) { currentKiri.splice(i, 1); renderMenjodohkan(); }
+function tambahKanan() { currentKanan.push({ teks: "" }); renderMenjodohkan(); }
+function hapusKanan(i) { currentKanan.splice(i, 1); renderMenjodohkan(); }
+
+/* ===================== SIMPAN SOAL ===================== */
+async function simpanSoal() {
+  const mapel_id = document.getElementById("soalMapel").value;
+  const tipe = document.getElementById("soalTipe").value;
+  const teks_soal = document.getElementById("soalTeks").value.trim();
+  const bobot_nilai = parseFloat(document.getElementById("soalBobot").value) || 1;
+  const msg = document.getElementById("soalMsg");
+
+  if (!mapel_id || !teks_soal) { msg.className = "msg err"; msg.textContent = "Mapel dan teks soal wajib diisi."; return; }
+
+  let pilihan_json = null, kunci_jawaban = null, mode_penilaian_pgk = undefined;
+
+  if (tipe === "pg_tunggal" || tipe === "pg_kompleks") {
+    const pilihan = currentOptions.map((o, i) => ({ key: optKey(i), teks: o.teks }));
+    if (pilihan.some((p) => !p.teks.trim())) { msg.className = "msg err"; msg.textContent = "Semua pilihan harus diisi."; return; }
+    pilihan_json = pilihan;
+    if (tipe === "pg_tunggal") {
+      const benarIdx = currentOptions.findIndex((o) => o.benar);
+      if (benarIdx === -1) { msg.className = "msg err"; msg.textContent = "Tandai 1 jawaban yang benar."; return; }
+      kunci_jawaban = optKey(benarIdx);
+    } else {
+      const benarKeys = currentOptions.map((o, i) => (o.benar ? optKey(i) : null)).filter(Boolean);
+      if (benarKeys.length === 0) { msg.className = "msg err"; msg.textContent = "Tandai minimal 1 jawaban yang benar."; return; }
+      kunci_jawaban = benarKeys;
+      mode_penilaian_pgk = document.getElementById("modePgk").value;
+    }
+  } else if (tipe === "menjodohkan") {
+    if (currentKiri.some((k) => !k.teks.trim()) || currentKanan.some((k) => !k.teks.trim())) {
+      msg.className = "msg err"; msg.textContent = "Semua item kiri & kanan harus diisi."; return;
+    }
+    pilihan_json = {
+      kiri: currentKiri.map((k, i) => ({ key: String(i + 1), teks: k.teks })),
+      kanan: currentKanan.map((k, i) => ({ key: optKey(i), teks: k.teks })),
+    };
+    kunci_jawaban = {};
+    currentKiri.forEach((k, i) => {
+      if (k.jawabanIdx === undefined) k.jawabanIdx = 0;
+      kunci_jawaban[String(i + 1)] = optKey(k.jawabanIdx);
+    });
+  } else if (tipe === "isian_singkat") {
+    const raw = document.getElementById("isianJawaban").value.trim();
+    if (!raw) { msg.className = "msg err"; msg.textContent = "Isi minimal 1 jawaban yang diterima."; return; }
+    kunci_jawaban = raw.split("|").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  }
+  // esai: pilihan_json & kunci_jawaban tetap null
+
+  const payload = { mapel_id, teks_soal, tipe, pilihan_json, kunci_jawaban, bobot_nilai, mode_penilaian_pgk };
+  const r = editingSoalId
+    ? await api("updateSoal", { id: editingSoalId, ...payload })
+    : await api("addSoal", payload);
+
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = editingSoalId ? "Soal diperbarui." : "Soal disimpan.";
+  resetFormSoal();
+  loadSoalList();
+}
+
+function resetFormSoal() {
+  editingSoalId = null;
+  document.getElementById("soalTeks").value = "";
+  document.getElementById("soalBobot").value = 1;
+  document.getElementById("btnBatalEdit").style.display = "none";
+  document.getElementById("soalMsg").textContent = "";
+  currentOptions = []; currentKiri = []; currentKanan = [];
+  renderJawabanForm();
+}
+
+async function editSoal(id) {
+  const r = await api("getSoalDetail", { id });
+  if (!r.ok) { alert(r.error); return; }
+  const s = r.soal;
+  editingSoalId = s.id;
+  document.getElementById("soalTeks").value = s.teks_soal;
+  document.getElementById("soalBobot").value = s.bobot_nilai;
+  document.getElementById("soalTipe").value = s.tipe;
+  document.getElementById("btnBatalEdit").style.display = "inline-block";
+
+  currentOptions = []; currentKiri = []; currentKanan = [];
+
+  if (s.tipe === "pg_tunggal" || s.tipe === "pg_kompleks") {
+    const kunci = s.kunci_jawaban;
+    currentOptions = (s.pilihan_json || []).map((p) => ({
+      teks: p.teks,
+      benar: s.tipe === "pg_tunggal" ? p.key === kunci : (kunci || []).includes(p.key),
+    }));
+  } else if (s.tipe === "menjodohkan") {
+    currentKanan = (s.pilihan_json.kanan || []).map((k) => ({ teks: k.teks }));
+    currentKiri = (s.pilihan_json.kiri || []).map((k) => ({
+      teks: k.teks,
+      jawabanIdx: (s.pilihan_json.kanan || []).findIndex((kn) => kn.key === (s.kunci_jawaban || {})[k.key]),
+    }));
+  }
+
+  renderJawabanForm();
+
+  if (s.tipe === "pg_kompleks") document.getElementById("modePgk").value = s.mode_penilaian_pgk || "proporsional";
+  if (s.tipe === "isian_singkat") document.getElementById("isianJawaban").value = (s.kunci_jawaban || []).join(" | ");
+
+  const msg = document.getElementById("soalMsg");
+  msg.className = "msg ok";
+  msg.textContent = "Mode edit — ubah isian di atas lalu klik 'Simpan Soal'.";
+  document.getElementById("soalTeks").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function loadSoalList() {
+  const mapel_id = document.getElementById("soalMapel").value;
+  if (!mapel_id) return;
+  const r = await api("getSoalList", { mapel_id });
+  if (!r.ok) return;
+
+  const kataKunci = document.getElementById("cariSoal").value.trim().toLowerCase();
+  const filterTipe = document.getElementById("filterTipeSoal").value;
+  let hasil = r.soal;
+  if (kataKunci) hasil = hasil.filter((s) => s.teks_soal.toLowerCase().includes(kataKunci));
+  if (filterTipe) hasil = hasil.filter((s) => s.tipe === filterTipe);
+
+  document.getElementById("jumlahSoalInfo").textContent = `Menampilkan ${hasil.length} dari ${r.soal.length} soal`;
+
+  const tbody = document.getElementById("tblSoal");
+  tbody.innerHTML = "";
+  const labelTipe = { pg_tunggal: "PG Tunggal", pg_kompleks: "PG Kompleks", menjodohkan: "Menjodohkan", isian_singkat: "Isian Singkat", esai: "Esai" };
+  hasil.forEach((s) => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${s.teks_soal.length > 80 ? s.teks_soal.slice(0, 80) + "…" : s.teks_soal}</td>
+        <td><span class="badge">${labelTipe[s.tipe] || s.tipe}</span></td>
+        <td>${s.bobot_nilai}</td>
+        <td>
+          <button class="btn secondary small" onclick="editSoal(${s.id})">Edit</button>
+          <button class="btn secondary small" onclick="hapusSoal(${s.id})">Hapus</button>
+        </td>
+      </tr>`);
+  });
+}
+
+async function hapusSoal(id) {
+  if (!confirm("Hapus soal ini?")) return;
+  const r = await api("deleteSoal", { id });
+  if (!r.ok) { alert(r.error); return; }
+  loadSoalList();
+}
+
+/* ===================== PAKET SOAL ===================== */
+async function tambahPaket() {
+  const mapel_id = document.getElementById("paketMapel").value;
+  const nama_paket = document.getElementById("paketNama").value.trim();
+  const msg = document.getElementById("paketMsg");
+  if (!mapel_id || !nama_paket) { msg.className = "msg err"; msg.textContent = "Lengkapi mapel dan nama paket."; return; }
+  const r = await api("addPaket", { mapel_id, nama_paket });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = "Paket dibuat.";
+  document.getElementById("paketNama").value = "";
+  loadPaketList();
+}
+
+async function loadPaketList() {
+  const mapel_id = document.getElementById("paketMapel").value;
+  const r = await api("getPaketList", { mapel_id });
+  if (!r.ok) return;
+  const tbody = document.getElementById("tblPaket");
+  tbody.innerHTML = "";
+  r.paket.forEach((p) => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${p.nama_paket}</td><td>${p.nama_mapel}</td><td>${p.jumlah_soal}</td>
+        <td>
+          <button class="btn secondary small" onclick="bukaPaket(${p.id})">Kelola Soal</button>
+          <button class="btn secondary small" onclick="duplikatPaketSekarang(${p.id}, '${p.nama_paket.replace(/'/g, "\\'")}')">Duplikat</button>
+          <button class="btn danger small" onclick="hapusPaket(${p.id})">Hapus</button>
+        </td>
+      </tr>`);
+  });
+}
+
+async function hapusPaket(id) {
+  if (!confirm("Hapus paket ini?")) return;
+  const r = await api("deletePaket", { id });
+  if (!r.ok) { alert(r.error); return; }
+  loadPaketList();
+}
+
+async function duplikatPaketSekarang(id, namaLama) {
+  const namaBaru = prompt("Nama paket hasil duplikat:", namaLama + " (salinan)");
+  if (!namaBaru) return;
+  const r = await api("duplikatPaket", { id, nama_paket_baru: namaBaru });
+  if (!r.ok) { alert(r.error); return; }
+  loadPaketList();
+}
+
+async function bukaPaket(id) {
+  activePaketId = id;
+  const r = await api("getPaketDetail", { id });
+  if (!r.ok) { alert(r.error); return; }
+  document.getElementById("paketDetailCard").classList.remove("hidden");
+  document.getElementById("paketDetailTitle").textContent = "Detail Paket: " + r.paket.nama_paket;
+
+  const labelTipe = { pg_tunggal: "PG Tunggal", pg_kompleks: "PG Kompleks", menjodohkan: "Menjodohkan", isian_singkat: "Isian Singkat", esai: "Esai" };
+  const tbodyItem = document.getElementById("tblPaketItem");
+  tbodyItem.innerHTML = "";
+  r.soal.forEach((s, i) => {
+    tbodyItem.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${i + 1}</td>
+        <td>${s.teks_soal.slice(0, 70)}</td>
+        <td><span class="badge">${labelTipe[s.tipe] || s.tipe}</span></td>
+        <td><button class="btn danger small" onclick="keluarkanDariPaket(${s.id})">Keluarkan</button></td>
+      </tr>`);
+  });
+
+  const idDipakai = new Set(r.soal.map((s) => s.id));
+  const semuaSoal = await api("getSoalList", { mapel_id: r.paket.mapel_id });
+  const tbodyTersedia = document.getElementById("tblSoalTersedia");
+  tbodyTersedia.innerHTML = "";
+  semuaSoal.soal.filter((s) => !idDipakai.has(s.id)).forEach((s) => {
+    tbodyTersedia.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${s.teks_soal.slice(0, 70)}</td>
+        <td><span class="badge">${labelTipe[s.tipe] || s.tipe}</span></td>
+        <td><button class="btn small" onclick="masukkanKePaket(${s.id})">+ Tambahkan</button></td>
+      </tr>`);
+  });
+}
+
+async function masukkanKePaket(soal_id) {
+  const r = await api("addSoalToPaket", { paket_id: activePaketId, soal_id });
+  if (!r.ok) { alert(r.error); return; }
+  bukaPaket(activePaketId);
+  loadPaketList();
+}
+async function keluarkanDariPaket(soal_id) {
+  const r = await api("removeSoalFromPaket", { paket_id: activePaketId, soal_id });
+  if (!r.ok) { alert(r.error); return; }
+  bukaPaket(activePaketId);
+  loadPaketList();
+}
+
+const LABEL_TIPE_CETAK = { pg_tunggal: "Pilihan Ganda", pg_kompleks: "Pilihan Ganda Kompleks", menjodohkan: "Menjodohkan", isian_singkat: "Isian Singkat", esai: "Esai" };
+
+async function previewSoalPaket() {
+  const r = await api("getPaketCetak", { id: activePaketId });
+  if (!r.ok) { alert(r.error); return; }
+
+  let body = `<h1>👁️ Preview: ${r.paket.nama_paket}</h1><div class="sub">${r.paket.nama_mapel} · ${r.soal.length} soal — tampilan pratinjau untuk cek format/typo. Jawaban benar ditandai hijau.</div>`;
+  r.soal.forEach((s, i) => {
+    body += `<div class="soal"><div><span class="no">${i + 1}. [${LABEL_TIPE_CETAK[s.tipe] || s.tipe}, bobot ${s.bobot_nilai}]</span><br>${s.teks_soal}</div>`;
+    if (s.tipe === "pg_tunggal" || s.tipe === "pg_kompleks") {
+      const kunciSet = new Set(s.tipe === "pg_tunggal" ? [s.kunci_jawaban] : (s.kunci_jawaban || []));
+      body += '<div class="pilihan">' + s.pilihan_json.map((p) => `<div class="${kunciSet.has(p.key) ? "benar" : ""}">${p.key}. ${p.teks}${kunciSet.has(p.key) ? " ✓" : ""}</div>`).join("") + "</div>";
+    } else if (s.tipe === "menjodohkan") {
+      const kunci = s.kunci_jawaban || {};
+      const kananMap = {}; (s.pilihan_json.kanan || []).forEach((k) => kananMap[k.key] = k.teks);
+      body += '<div class="pilihan">' + (s.pilihan_json.kiri || []).map((k) => `<div class="benar">${k.key}. ${k.teks} → ${kunci[k.key]}. ${kananMap[kunci[k.key]] || ""} ✓</div>`).join("") + "</div>";
+    } else if (s.tipe === "isian_singkat") {
+      body += `<div class="pilihan"><div class="benar">Jawaban diterima: ${(s.kunci_jawaban || []).join(" / ")} ✓</div></div>`;
+    } else if (s.tipe === "esai") {
+      body += `<div class="pilihan"><div class="helptext-inline">(esai — dinilai manual)</div></div>`;
+    }
+    body += "</div>";
+  });
+
+  bukaJendelaCetak(`<html><head><title>Preview - ${r.paket.nama_paket}</title><style>
+    body{font-family:'Segoe UI',sans-serif;max-width:750px;margin:30px auto;padding:0 20px;color:#111;}
+    h1{font-size:19px;margin-bottom:4px;color:#0f2d4a;}
+    .sub{color:#666;margin-bottom:26px;font-size:13px;}
+    .soal{margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #e5e0d0;}
+    .no{font-weight:bold;color:#c8853a;font-size:12px;text-transform:uppercase;}
+    .pilihan{margin:8px 0 0 16px;} .pilihan div{margin-bottom:4px;padding:3px 8px;border-radius:4px;}
+    .pilihan div.benar{background:#e8f5ec;color:#2f7a4f;font-weight:600;}
+    .helptext-inline{color:#999;font-style:italic;}
+  </style></head><body>${body}</body></html>`, false);
+}
+
+function bukaJendelaCetak(html, autoPrint = true) {
+  const w = window.open("", "_blank");
+  if (!w) { alert("Popup diblokir browser. Izinkan popup untuk situs ini."); return; }
+  w.document.write(html);
+  w.document.close();
+  if (autoPrint) setTimeout(() => w.print(), 400);
+}
+
+async function cetakNaskahSoal() {
+  const r = await api("getPaketCetak", { id: activePaketId });
+  if (!r.ok) { alert(r.error); return; }
+
+  let body = `<h1>${r.paket.nama_paket}</h1><div class="sub">${r.paket.nama_mapel} — Naskah Soal (${r.soal.length} butir) · Cadangan cetak</div>`;
+  r.soal.forEach((s, i) => {
+    body += `<div class="soal"><div><span class="no">${i + 1}.</span> ${s.teks_soal}</div>`;
+    if (s.tipe === "pg_tunggal" || s.tipe === "pg_kompleks") {
+      body += '<div class="pilihan">' + s.pilihan_json.map((p) => `<div>${p.key}. ${p.teks}</div>`).join("") + "</div>";
+    } else if (s.tipe === "menjodohkan") {
+      const kiri = s.pilihan_json.kiri, kanan = s.pilihan_json.kanan;
+      let rows = "";
+      for (let j = 0; j < Math.max(kiri.length, kanan.length); j++) {
+        rows += `<tr><td>${kiri[j] ? kiri[j].key + ". " + kiri[j].teks : ""}</td><td>${kanan[j] ? kanan[j].key + ". " + kanan[j].teks : ""}</td></tr>`;
+      }
+      body += `<table class="match">${rows}</table>`;
+    } else if (s.tipe === "isian_singkat") {
+      body += '<div class="garis"></div>';
+    } else if (s.tipe === "esai") {
+      body += '<div class="garis"></div><div class="garis"></div><div class="garis"></div>';
+    }
+    body += "</div>";
+  });
+
+  bukaJendelaCetak(`<html><head><title>Naskah Soal - ${r.paket.nama_paket}</title><style>
+    body{font-family:Georgia,serif;max-width:750px;margin:40px auto;padding:0 20px;color:#111;}
+    h1{font-size:18px;text-align:center;margin-bottom:4px;}
+    .sub{text-align:center;color:#555;margin-bottom:30px;font-size:13px;}
+    .soal{margin-bottom:22px;page-break-inside:avoid;}
+    .no{font-weight:bold;}
+    .pilihan{margin:6px 0 0 20px;} .pilihan div{margin-bottom:3px;}
+    .garis{border-bottom:1px solid #999;height:22px;margin:6px 0;}
+    table.match{border-collapse:collapse;margin-top:8px;}
+    table.match td{padding:3px 10px;vertical-align:top;}
+  </style></head><body>${body}</body></html>`);
+}
+
+async function cetakKunciJawaban() {
+  const r = await api("getPaketCetak", { id: activePaketId });
+  if (!r.ok) { alert(r.error); return; }
+
+  let rows = "";
+  r.soal.forEach((s, i) => {
+    let jawab = "-";
+    if (s.tipe === "pg_tunggal") jawab = s.kunci_jawaban;
+    else if (s.tipe === "pg_kompleks") jawab = (s.kunci_jawaban || []).join(", ");
+    else if (s.tipe === "isian_singkat") jawab = (s.kunci_jawaban || []).join(" / ");
+    else if (s.tipe === "menjodohkan") jawab = Object.entries(s.kunci_jawaban || {}).map(([k, v]) => `${k}→${v}`).join(", ");
+    else if (s.tipe === "esai") jawab = "(dinilai manual)";
+    rows += `<tr><td>${i + 1}</td><td>${LABEL_TIPE_CETAK[s.tipe] || s.tipe}</td><td>${jawab}</td></tr>`;
+  });
+
+  bukaJendelaCetak(`<html><head><title>Kunci Jawaban - ${r.paket.nama_paket}</title><style>
+    body{font-family:Georgia,serif;max-width:600px;margin:40px auto;padding:0 20px;color:#111;}
+    h1{font-size:18px;text-align:center;margin-bottom:4px;}
+    .sub{text-align:center;color:#555;margin-bottom:30px;font-size:13px;}
+    table{width:100%;border-collapse:collapse;} td,th{border:1px solid #999;padding:6px 10px;font-size:13px;text-align:left;}
+  </style></head><body>
+    <h1>${r.paket.nama_paket}</h1>
+    <div class="sub">${r.paket.nama_mapel} — Kunci Jawaban (RAHASIA, untuk guru)</div>
+    <table><tr><th>No</th><th>Jenis</th><th>Jawaban Benar</th></tr>${rows}</table>
+  </body></html>`);
+}
+
+/* ===================== IMPORT / EXPORT EXCEL ===================== */
+const TIPE_LABEL = { pg_tunggal: "PG Tunggal", pg_kompleks: "PG Kompleks", isian_singkat: "Isian Singkat", esai: "Esai" };
+const LABEL_TO_TIPE = {};
+Object.keys(TIPE_LABEL).forEach((code) => { LABEL_TO_TIPE[TIPE_LABEL[code].toLowerCase()] = code; });
+let parsedImportSoal = [];
+
+function downloadTemplateSoal() {
+  const header = ["Tipe", "Teks Soal", "Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D", "Pilihan E", "Kunci Jawaban", "Bobot", "Mode PGK (proporsional/semua_benar)"];
+  const contoh = [
+    ["PG Tunggal", "Ibu kota Indonesia adalah?", "Jakarta", "Bandung", "Surabaya", "Medan", "", "A", 1, ""],
+    ["PG Kompleks", "Manakah yang termasuk bilangan prima?", "2", "4", "5", "9", "11", "A,C,E", 1, "proporsional"],
+    ["Isian Singkat", "Ibu kota Jepang adalah?", "", "", "", "", "", "tokyo|tokio", 1, ""],
+    ["Esai", "Jelaskan proses fotosintesis.", "", "", "", "", "", "", 2, ""],
+  ];
+  const ws = XLSX.utils.aoa_to_sheet([header, ...contoh]);
+  ws["!cols"] = [{ wch: 14 }, { wch: 34 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 8 }, { wch: 20 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Soal");
+  XLSX.writeFile(wb, "Template_Import_Soal.xlsx");
+}
+
+async function exportSoalExcel() {
+  const mapel_id = document.getElementById("soalMapel").value;
+  const mapelNama = document.getElementById("soalMapel").selectedOptions[0]?.textContent || "mapel";
+  const msg = document.getElementById("importSoalMsg");
+  const r = await api("getSoalListFull", { mapel_id });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+
+  const header = ["Tipe", "Teks Soal", "Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D", "Pilihan E", "Kunci Jawaban", "Bobot", "Mode PGK"];
+  const rows = [header];
+
+  r.soal.forEach((s) => {
+    if (s.tipe === "menjodohkan") {
+      rows.push(["Menjodohkan (kelola manual)", s.teks_soal, "", "", "", "", "", "", s.bobot_nilai, ""]);
+      return;
+    }
+    const pilihan = ["", "", "", "", ""];
+    if (s.pilihan_json) {
+      s.pilihan_json.forEach((p, i) => { if (i < 5) pilihan[i] = p.teks; });
+    }
+    let kunci = "";
+    if (s.tipe === "pg_tunggal") kunci = s.kunci_jawaban || "";
+    else if (s.tipe === "pg_kompleks") kunci = (s.kunci_jawaban || []).join(",");
+    else if (s.tipe === "isian_singkat") kunci = (s.kunci_jawaban || []).join("|");
+
+    rows.push([TIPE_LABEL[s.tipe] || s.tipe, s.teks_soal, ...pilihan, kunci, s.bobot_nilai, s.mode_penilaian_pgk || ""]);
+  });
+
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"] = [{ wch: 14 }, { wch: 34 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 14 }, { wch: 16 }, { wch: 8 }, { wch: 14 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Soal");
+  XLSX.writeFile(wb, "Soal_" + mapelNama.replace(/\s+/g, "_") + ".xlsx");
+  msg.className = "msg ok"; msg.textContent = "File berhasil diunduh.";
+}
+
+function handleImportSoalFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const mapel_id = document.getElementById("soalMapel").value;
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, { type: "array" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+
+    parsedImportSoal = [];
+    const tbody = document.getElementById("tblImportPreview");
+    tbody.innerHTML = "";
+
+    rows.forEach((row) => {
+      const tipeRaw = String(row["Tipe"] || "").trim().toLowerCase();
+      const tipe = LABEL_TO_TIPE[tipeRaw];
+      const teks_soal = String(row["Teks Soal"] || "").trim();
+      let status = "Siap diimport", ok = true;
+
+      if (!teks_soal) { status = "Dilewati: teks soal kosong"; ok = false; }
+      else if (!tipe) { status = "Dilewati: jenis soal '" + row["Tipe"] + "' tidak dikenali (atau Menjodohkan, harus manual)"; ok = false; }
+
+      let payload = null;
+      if (ok) {
+        const pilihanRaw = ["Pilihan A", "Pilihan B", "Pilihan C", "Pilihan D", "Pilihan E"]
+          .map((k) => String(row[k] || "").trim())
+          .filter(Boolean);
+        let pilihan_json = null, kunci_jawaban = null, mode_penilaian_pgk = undefined;
+
+        if (tipe === "pg_tunggal" || tipe === "pg_kompleks") {
+          if (pilihanRaw.length < 2) { status = "Dilewati: minimal 2 pilihan jawaban"; ok = false; }
+          else {
+            pilihan_json = pilihanRaw.map((teks, i) => ({ key: optKey(i), teks }));
+            const kunciRaw = String(row["Kunci Jawaban"] || "").trim().toUpperCase();
+            if (!kunciRaw) { status = "Dilewati: kunci jawaban kosong"; ok = false; }
+            else if (tipe === "pg_tunggal") kunci_jawaban = kunciRaw[0];
+            else { kunci_jawaban = kunciRaw.split(",").map((s) => s.trim()).filter(Boolean); mode_penilaian_pgk = String(row["Mode PGK"] || "proporsional").trim() || "proporsional"; }
+          }
+        } else if (tipe === "isian_singkat") {
+          const kunciRaw = String(row["Kunci Jawaban"] || "").trim();
+          if (!kunciRaw) { status = "Dilewati: kunci jawaban kosong"; ok = false; }
+          else kunci_jawaban = kunciRaw.split("|").map((s) => s.trim().toLowerCase()).filter(Boolean);
+        }
+        // esai: pilihan_json & kunci_jawaban tetap null
+
+        if (ok) {
+          payload = {
+            mapel_id, teks_soal, tipe, pilihan_json, kunci_jawaban,
+            bobot_nilai: parseFloat(row["Bobot"]) || 1, mode_penilaian_pgk,
+          };
+        }
+      }
+
+      if (ok) parsedImportSoal.push(payload);
+      tbody.insertAdjacentHTML("beforeend", `
+        <tr><td>${teks_soal.slice(0, 60)}</td><td>${row["Tipe"] || "-"}</td>
+        <td style="color:${ok ? "var(--ok)" : "var(--danger)"}">${status}</td></tr>`);
+    });
+
+    document.getElementById("importPreviewTitle").textContent = `Pratinjau: ${parsedImportSoal.length} dari ${rows.length} baris siap diimport`;
+    document.getElementById("importPreviewWrap").classList.remove("hidden");
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function confirmImportSoal() {
+  const msg = document.getElementById("importSoalMsg");
+  msg.className = ""; msg.textContent = "Mengimport " + parsedImportSoal.length + " soal...";
+  const r = await api("addSoalBulk", { list: parsedImportSoal });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok";
+  let text = r.added + " soal berhasil diimport.";
+  if (r.gagal && r.gagal.length) text += " " + r.gagal.length + " baris gagal.";
+  msg.textContent = text;
+  document.getElementById("importPreviewWrap").classList.add("hidden");
+  document.getElementById("importSoalFile").value = "";
+  parsedImportSoal = [];
+  loadSoalList();
+}
+
+/* ===================== SESI UJIAN ===================== */
+async function loadPaketDropdownSesi() {
+  const mapel_id = document.getElementById("sesiMapel").value;
+  const r = await api("getPaketList", { mapel_id });
+  if (!r.ok) return;
+  const sel = document.getElementById("sesiPaket");
+  sel.innerHTML = "";
+  r.paket.forEach((p) => sel.insertAdjacentHTML("beforeend", `<option value="${p.id}">${p.nama_paket} (${p.jumlah_soal} soal)</option>`));
+}
+
+async function tambahSesi() {
+  const nama_sesi = document.getElementById("sesiNama").value.trim();
+  const paket_id = document.getElementById("sesiPaket").value;
+  const kelas = document.getElementById("sesiKelas").value.trim();
+  const tanggal = document.getElementById("sesiTanggal").value;
+  const jam_mulai = document.getElementById("sesiJam").value;
+  const durasi_menit = parseInt(document.getElementById("sesiDurasi").value) || 60;
+  const msg = document.getElementById("sesiMsg");
+
+  if (!nama_sesi || !paket_id || !kelas || !tanggal || !jam_mulai) { msg.className = "msg err"; msg.textContent = "Lengkapi semua kolom."; return; }
+  const r = await api("addSesi", { nama_sesi, paket_id, kelas, tanggal, jam_mulai, durasi_menit });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = "Sesi dibuat! Token akses: " + r.token;
+  document.getElementById("sesiNama").value = "";
+  document.getElementById("sesiKelas").value = "";
+  loadSesiList();
+}
+
+async function loadSesiList() {
+  const r = await api("getSesiList", {});
+  if (!r.ok) return;
+  const tbody = document.getElementById("tblSesi");
+  tbody.innerHTML = "";
+  const statusBadge = { draft: "Draft (belum dibuka)", berjalan: "Sedang Berjalan", selesai: "Selesai" };
+  r.sesi.forEach((s) => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${s.nama_sesi}<div class="helptext">${s.nama_paket}</div></td>
+        <td>${s.kelas}</td>
+        <td>${s.tanggal} ${s.jam_mulai}</td>
+        <td><strong>${s.token}</strong></td>
+        <td><span class="badge">${statusBadge[s.status] || s.status}</span></td>
+        <td>${s.jumlah_peserta}</td>
+        <td>
+          ${s.status === "draft" ? `<button class="btn small" onclick="ubahStatusSesi(${s.id},'berjalan')">Buka Ujian</button>` : ""}
+          ${s.status === "berjalan" ? `<button class="btn secondary small" onclick="ubahStatusSesi(${s.id},'selesai')">Tutup Ujian</button>` : ""}
+          <button class="btn secondary small" onclick="bukaDialogDuplikatSesi(${s.id}, '${s.kelas.replace(/'/g, "\\'")}', '${s.tanggal}', '${s.jam_mulai}')">Duplikat</button>
+          ${s.jumlah_peserta === 0 ? `<button class="btn danger small" onclick="hapusSesi(${s.id})">Hapus</button>` : ""}
+        </td>
+      </tr>`);
+  });
+}
+
+async function ubahStatusSesi(id, status) {
+  const konfirmasi = status === "berjalan" ? "Buka sesi ujian ini? Siswa bisa mulai login setelah ini." : "Tutup sesi ujian ini? Siswa tidak bisa login/lanjut mengerjakan setelah ini.";
+  if (!confirm(konfirmasi)) return;
+  const r = await api("updateSesiStatus", { id, status });
+  if (!r.ok) { alert(r.error); return; }
+  loadSesiList();
+}
+async function hapusSesi(id) {
+  if (!confirm("Hapus sesi ini?")) return;
+  const r = await api("deleteSesi", { id });
+  if (!r.ok) { alert(r.error); return; }
+  loadSesiList();
+}
+
+let dupSesiSourceId = null;
+function bukaDialogDuplikatSesi(id, kelas, tanggal, jam) {
+  dupSesiSourceId = id;
+  document.getElementById("dupKelas").value = kelas;
+  document.getElementById("dupTanggal").value = tanggal;
+  document.getElementById("dupJam").value = jam;
+  document.getElementById("dupSesiMsg").textContent = "";
+  document.getElementById("dupSesiCard").classList.remove("hidden");
+  document.getElementById("dupSesiCard").scrollIntoView({ behavior: "smooth", block: "center" });
+}
+
+async function konfirmasiDuplikatSesi() {
+  const kelas = document.getElementById("dupKelas").value.trim();
+  const tanggal = document.getElementById("dupTanggal").value;
+  const jam_mulai = document.getElementById("dupJam").value;
+  const msg = document.getElementById("dupSesiMsg");
+  if (!kelas || !tanggal || !jam_mulai) { msg.className = "msg err"; msg.textContent = "Lengkapi semua kolom."; return; }
+
+  const r = await api("duplikatSesi", { id: dupSesiSourceId, kelas, tanggal, jam_mulai });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = "Sesi baru dibuat! Token: " + r.token;
+  loadSesiList();
+  setTimeout(() => document.getElementById("dupSesiCard").classList.add("hidden"), 1500);
+}
+
+/* ===================== SINKRON SISWA ===================== */
+function downloadTemplateSiswaSync() {
+  const ws = XLSX.utils.aoa_to_sheet([["NISN", "Nama", "Kelas"], ["1001234561", "Ahmad Fauzi", "7A"]]);
+  ws["!cols"] = [{ wch: 16 }, { wch: 26 }, { wch: 10 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Siswa");
+  XLSX.writeFile(wb, "Template_Sinkron_Siswa.xlsx");
+}
+
+function handleImportSiswaFile(evt) {
+  const file = evt.target.files[0];
+  if (!file) return;
+  const msg = document.getElementById("importSiswaMsg");
+  msg.className = ""; msg.textContent = "Membaca file...";
+  const reader = new FileReader();
+  reader.onload = async function (e) {
+    const data = new Uint8Array(e.target.result);
+    const wb = XLSX.read(data, { type: "array" });
+    const ws = wb.Sheets[wb.SheetNames[0]];
+    const rows = XLSX.utils.sheet_to_json(ws, { defval: "" });
+    const list = rows.map((r) => {
+      const keys = Object.keys(r);
+      const findKey = (t) => keys.find((k) => k.toLowerCase().replace(/\s/g, "") === t);
+      return {
+        nisn: String(r[findKey("nisn")] || "").trim(),
+        nama: String(r[findKey("nama")] || "").trim(),
+        kelas: String(r[findKey("kelas")] || "").trim(),
+      };
+    }).filter((r) => r.nisn);
+
+    const r = await api("syncSiswaBulk", { list });
+    if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+    msg.className = "msg ok"; msg.textContent = `${r.added} siswa baru ditambahkan, ${r.updated} diperbarui.`;
+    document.getElementById("importSiswaFile").value = "";
+    loadSiswaSyncList();
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+async function loadSiswaSyncList() {
+  const r = await api("getSiswaSyncList", {});
+  if (!r.ok) return;
+  const tbody = document.getElementById("tblSiswaSync");
+  tbody.innerHTML = "";
+  r.siswa.forEach((s) => tbody.insertAdjacentHTML("beforeend", `<tr><td>${s.nisn}</td><td>${s.nama}</td><td>${s.kelas}</td></tr>`));
+}
+
+/* ===================== HASIL & KOREKSI ===================== */
+async function loadSesiDropdownHasil() {
+  const r = await api("getSesiList", {});
+  if (!r.ok) return;
+  const sel = document.getElementById("hasilSesiSelect");
+  sel.innerHTML = "";
+  r.sesi.forEach((s) => sel.insertAdjacentHTML("beforeend", `<option value="${s.id}">${s.nama_sesi} - ${s.kelas} (${s.tanggal})</option>`));
+  if (r.sesi.length) loadHasilSesi();
+}
+
+let lastHasilPeserta = [];
+let lastHasilSesiNama = "";
+
+async function loadHasilSesi() {
+  const sesiSelect = document.getElementById("hasilSesiSelect");
+  const sesi_id = sesiSelect.value;
+  if (!sesi_id) return;
+  lastHasilSesiNama = sesiSelect.selectedOptions[0]?.textContent || "sesi";
+  const r = await api("getHasilUjian", { sesi_id });
+  if (!r.ok) return;
+  lastHasilPeserta = r.peserta;
+  const tbody = document.getElementById("tblHasil");
+  tbody.innerHTML = "";
+  const statusBadge = { belum_mulai: "Belum Mulai", sedang_mengerjakan: "Sedang Mengerjakan", selesai: "Selesai" };
+  r.peserta.forEach((p) => {
+    tbody.insertAdjacentHTML("beforeend", `
+      <tr>
+        <td>${p.nama}</td><td>${p.nisn}</td>
+        <td><span class="badge">${statusBadge[p.status] || p.status}</span>
+          ${p.esai_belum_dikoreksi > 0 ? ` <span class="badge" style="background:var(--accent);">${p.esai_belum_dikoreksi} esai belum dikoreksi</span>` : ""}
+          ${p.jumlah_pelanggaran > 0 ? ` <span class="badge" style="background:var(--danger);">⚠️ ${p.jumlah_pelanggaran}x keluar halaman</span>` : ""}
+        </td>
+        <td>${p.nilai_akhir !== null ? p.nilai_akhir.toFixed(1) : "-"}</td>
+        <td>
+          <button class="btn secondary small" onclick="lihatJawaban(${p.id})">Lihat/Koreksi</button>
+          <button class="btn danger small" onclick="resetPesertaUjian(${p.id}, '${p.nama.replace(/'/g, "\\'")}')">Reset</button>
+        </td>
+      </tr>`);
+  });
+}
+
+async function lihatJawaban(peserta_id) {
+  const r = await api("getJawabanPeserta", { peserta_id });
+  if (!r.ok) return;
+  document.getElementById("koreksiCard").classList.remove("hidden");
+  const wrap = document.getElementById("koreksiWrap");
+  wrap.innerHTML = "";
+  const labelTipe = { pg_tunggal: "PG Tunggal", pg_kompleks: "PG Kompleks", menjodohkan: "Menjodohkan", isian_singkat: "Isian Singkat", esai: "Esai" };
+
+  r.jawaban.forEach((j) => {
+    let jawabTampil = JSON.stringify(j.jawaban_dipilih);
+    if (typeof j.jawaban_dipilih === "string") jawabTampil = j.jawaban_dipilih;
+
+    let statusHtml = "";
+    if (j.tipe === "esai") {
+      if (j.status_koreksi === "menunggu_koreksi") {
+        statusHtml = `
+          <div class="row" style="margin-top:8px;">
+            <div><label>Nilai (0 - ${j.bobot_nilai})</label><input type="number" id="nilaiEsai_${j.soal_id}" min="0" max="${j.bobot_nilai}" step="0.5"></div>
+            <div style="flex:0;"><button class="btn small" onclick="simpanKoreksi(${peserta_id}, ${j.soal_id})">Simpan Nilai</button></div>
+          </div>`;
+      } else {
+        statusHtml = `<div class="helptext">Sudah dikoreksi — nilai: ${j.nilai_didapat}</div>`;
+      }
+    } else {
+      statusHtml = `<div class="helptext">${j.benar ? "✓ Benar" : "✗ Salah"} — nilai: ${j.nilai_didapat}</div>`;
+    }
+
+    wrap.insertAdjacentHTML("beforeend", `
+      <div style="border:1px solid var(--line);border-radius:8px;padding:12px;margin-bottom:10px;">
+        <div><span class="badge">${labelTipe[j.tipe] || j.tipe}</span> ${j.teks_soal}</div>
+        <div style="margin-top:6px;"><strong>Jawaban siswa:</strong> ${jawabTampil || "(tidak dijawab)"}</div>
+        ${statusHtml}
+      </div>`);
+  });
+}
+
+async function simpanKoreksi(peserta_id, soal_id) {
+  const nilai_didapat = parseFloat(document.getElementById("nilaiEsai_" + soal_id).value);
+  if (isNaN(nilai_didapat)) { alert("Isi nilai dulu."); return; }
+  const r = await api("koreksiEsai", { peserta_id, soal_id, nilai_didapat });
+  if (!r.ok) { alert(r.error); return; }
+  lihatJawaban(peserta_id);
+  loadHasilSesi();
+}
+
+async function resetPesertaUjian(peserta_id, nama) {
+  const konfirmasi = `Reset ujian ${nama}?\n\nIni akan MENGHAPUS semua jawaban & riwayat pelanggaran siswa ini, dan mengembalikan status ke "Belum Mulai" supaya bisa mengerjakan dari awal lagi.\n\nAksi ini tidak bisa dibatalkan. Lanjutkan?`;
+  if (!confirm(konfirmasi)) return;
+  const r = await api("resetPeserta", { peserta_id });
+  if (!r.ok) { alert(r.error); return; }
+  alert("Berhasil direset. Siswa bisa login ulang (NISN + token) dan mulai dari awal.");
+  loadHasilSesi();
+}
+
+function exportHasilExcel() {
+  if (!lastHasilPeserta.length) { alert("Belum ada data untuk diexport. Pilih sesi dulu."); return; }
+  const statusLabel = { belum_mulai: "Belum Mulai", sedang_mengerjakan: "Sedang Mengerjakan", selesai: "Selesai" };
+  const header = ["Nama", "NISN", "Status", "Nilai Akhir", "Jumlah Pelanggaran", "Esai Belum Dikoreksi", "Waktu Mulai", "Waktu Selesai"];
+  const rows = [header, ...lastHasilPeserta.map((p) => [
+    p.nama, p.nisn, statusLabel[p.status] || p.status,
+    p.nilai_akhir !== null ? Number(p.nilai_akhir.toFixed(1)) : "",
+    p.jumlah_pelanggaran || 0, p.esai_belum_dikoreksi || 0,
+    p.waktu_mulai || "", p.waktu_selesai || "",
+  ])];
+  const ws = XLSX.utils.aoa_to_sheet(rows);
+  ws["!cols"] = [{ wch: 24 }, { wch: 16 }, { wch: 18 }, { wch: 10 }, { wch: 12 }, { wch: 14 }, { wch: 18 }, { wch: 18 }];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Nilai");
+  XLSX.writeFile(wb, "Nilai_" + lastHasilSesiNama.replace(/[^\w\s-]/g, "").replace(/\s+/g, "_") + ".xlsx");
+}
+
+/* ===================== AKUN ===================== */
+async function gantiPassword() {
+  const password_lama = document.getElementById("pwLama").value;
+  const password_baru = document.getElementById("pwBaru").value;
+  const password_baru2 = document.getElementById("pwBaru2").value;
+  const msg = document.getElementById("pwMsg");
+
+  if (!password_lama || !password_baru) { msg.className = "msg err"; msg.textContent = "Lengkapi semua kolom."; return; }
+  if (password_baru !== password_baru2) { msg.className = "msg err"; msg.textContent = "Konfirmasi password baru tidak cocok."; return; }
+  if (password_baru.length < 6) { msg.className = "msg err"; msg.textContent = "Password baru minimal 6 karakter."; return; }
+
+  const r = await api("changePassword", { password_lama, password_baru });
+  if (!r.ok) { msg.className = "msg err"; msg.textContent = r.error; return; }
+  msg.className = "msg ok"; msg.textContent = "Password berhasil diganti.";
+  document.getElementById("pwLama").value = "";
+  document.getElementById("pwBaru").value = "";
+  document.getElementById("pwBaru2").value = "";
+}
+
+/* init handled by showApp() above when adminToken exists */
+</script>
+</body>
+</html>
